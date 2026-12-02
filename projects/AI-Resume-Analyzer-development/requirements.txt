@@ -14,7 +14,7 @@ langchain==0.3.25
 langchain-core==0.3.63
 langchain-text-splitters==0.3.8
 langchain-huggingface==0.1.0
-langsmith==0.1.147
+langsmith==0.8.18
 huggingface-hub==1.27.0
 scikit-learn==1.5.1
 numpy==1.26.4
