@@ -2,7 +2,7 @@
 
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError
+import jwt
 from sqlalchemy.orm import Session
 
 from app.core.security import decode_access_token
@@ -30,7 +30,7 @@ def get_current_user(
         user_id: str | None = payload.get("sub")
         if user_id is None:
             raise UnauthorizedError()
-    except JWTError:
+    except jwt.InvalidTokenError:
         raise UnauthorizedError("Could not validate credentials. Please log in again.")
 
     try:
