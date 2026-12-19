@@ -5,7 +5,6 @@ from sqlalchemy.orm import Session
 from app.rag.knowledge_base import DEFAULT_JSON
 from app.repositories import job as job_repo
 
-
 _EXTRA_JOBS = [
     {
         "title": "Data Engineer",

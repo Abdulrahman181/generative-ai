@@ -6,9 +6,15 @@ from pathlib import Path
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
+from app.agents import analyze_resume
+from app.agents.job_matcher import match_resume_to_single_job
+from app.agents.resume_analyzer import get_improvement_recommendations
 from app.exceptions import NotFoundError, ValidationError
 from app.models.user import User
-from app.repositories import chat as chat_repo, job as job_repo, recommendation as recommendation_repo, resume as resume_repo
+from app.repositories import chat as chat_repo
+from app.repositories import job as job_repo
+from app.repositories import recommendation as recommendation_repo
+from app.repositories import resume as resume_repo
 from app.schemas.resume import (
     ContactInfo,
     EducationEntry,
@@ -19,10 +25,8 @@ from app.schemas.resume import (
     ResumeOut,
     SkillSet,
 )
-from app.services import file as file_svc, job as job_svc
-from app.agents import analyze_resume
-from app.agents.job_matcher import match_resume_to_single_job
-from app.agents.resume_analyzer import get_improvement_recommendations
+from app.services import file as file_svc
+from app.services import job as job_svc
 from app.utils import parse_json_dict, parse_json_list
 
 

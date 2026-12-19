@@ -5,7 +5,6 @@ from typing import Any
 
 from app.schemas.job import JobOut
 
-
 _SUPPORTED_SCOPE = "Stored profile information, uploaded resume data, available job listings and requirements, and the application's existing career knowledge"
 _KNOWN_CAREER_TERMS = {"python", "java", "javascript", "typescript", "react", "angular", "vue", "django", "flask", "fastapi", "docker", "kubernetes", "aws", "azure", "gcp", "sql", "postgresql", "pandas", "numpy", "tensorflow", "pytorch", "machine learning", "data science", "devops", "agile", "scrum", "rest api", "microservices", "tailwind css", "graphql", "terraform", "figma", "selenium"}
 _UNSUPPORTED_PERSONAL_TOPICS = ("salary", "age", "political", "favorite football", "favorite team", "religion", "marital status")
@@ -14,7 +13,7 @@ _UNSUPPORTED_PERSONAL_TOPICS = ("salary", "age", "political", "favorite football
 def _mentions_unsupported_topic(text: str) -> bool:
     """Word-boundary check so short topics like 'age' never match inside unrelated
     words such as 'language' or 'manager'."""
-    return any(re.search(rf"(?<![A-Za-z]){re.escape(topic)}(?![A-Za-z])", text, re.I) for topic in _UNSUPPORTED_PERSONAL_TOPICS)
+    return any(re.search(rf"(?<![A-Za-z]){re.escape(topic)}(?![A-Za-z])", text, re.IGNORECASE) for topic in _UNSUPPORTED_PERSONAL_TOPICS)
 
 
 def _keyword_route(question: str, available_jobs: list[JobOut] | None = None, selected_job: JobOut | None = None) -> str:
@@ -142,7 +141,7 @@ def _explicit_evidence(term: str, resume_text: str) -> str | None:
     normalized = term.replace("'", "").replace("’", "")
     pattern = re.escape(normalized).replace(r"\ ", r"\s+")
     for line in resume_text.splitlines():
-        if re.search(rf"(?<![A-Za-z0-9]){pattern}(?![A-Za-z0-9])", line.replace("'", "").replace("’", ""), re.I):
+        if re.search(rf"(?<![A-Za-z0-9]){pattern}(?![A-Za-z0-9])", line.replace("'", "").replace("’", ""), re.IGNORECASE):
             return line.strip()
     return None
 
@@ -198,7 +197,7 @@ def _answer_item(item: str, resume_text: str) -> str:
             if core.lower().endswith(suffix):
                 core = core[: len(core) - len(suffix)].strip(" .'\"")
                 break
-        core = re.sub(r"^(?:a|an|the)\s+", "", core, flags=re.I).strip()
+        core = re.sub(r"^(?:a|an|the)\s+", "", core, flags=re.IGNORECASE).strip()
         if core and core.lower() != item.lower():
             evidence = _explicit_evidence(core, resume_text)
     return f"- {item}: {'Yes — ' + evidence if evidence else 'No explicit evidence.'}"
@@ -300,7 +299,10 @@ def _run_job(state: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _run_comparison(state: dict[str, Any]) -> dict[str, Any]:
-    from app.agents.job_matcher import build_requirement_table, match_resume_to_single_job
+    from app.agents.job_matcher import (
+        build_requirement_table,
+        match_resume_to_single_job,
+    )
 
     job = state.get("selected_job")
     resume_text = state.get("resume_text") or ""

@@ -4,7 +4,6 @@ from datetime import datetime
 from app.schemas.job import JobOut
 from app.schemas.matching import MatchResult
 
-
 _ALIASES = {
     "js": "javascript",
     "nodejs": "node.js",
@@ -102,7 +101,7 @@ _MONTH = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul
 # "January 2025 - Present", "Aug 2022 – Dec 2024", "July 2021 - July 2022", or bare "2021-2022".
 _DATE_RANGE_RE = re.compile(
     rf"(?:{_MONTH}\.?\s+)?((?:19|20)\d{{2}})\s*(?:[-–—]|to)\s*(?:{_MONTH}\.?\s+)?((?:19|20)\d{{2}}|present|current)\b",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -143,12 +142,12 @@ def _candidate_experience_years(resume_text: str) -> float | None:
     if not experience_text:
         experience_text = "\n".join(
             line for line in resume_text.splitlines()
-            if re.search(r"\b(?:employment|employed|worked|professional experience|years of experience)\b", line, re.I)
-            and not re.search(r"\b(?:project|course|training|certification)\b", line, re.I)
+            if re.search(r"\b(?:employment|employed|worked|professional experience|years of experience)\b", line, re.IGNORECASE)
+            and not re.search(r"\b(?:project|course|training|certification)\b", line, re.IGNORECASE)
         )
     professional_lines = [
         line for line in experience_text.splitlines()
-        if not re.search(r"\b(?:intern|internship|trainee|project|course|training)\b", line, re.I)
+        if not re.search(r"\b(?:intern|internship|trainee|project|course|training)\b", line, re.IGNORECASE)
     ]
     professional_text = "\n".join(professional_lines)
     explicit = re.findall(r"(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\s*(?:of\s+)?(?:professional\s+)?experience", professional_text.lower())
@@ -162,7 +161,7 @@ def _candidate_experience_years(resume_text: str) -> float | None:
         # still excluding lines that look like education/training/projects.
         whole_doc_lines = [
             line for line in resume_text.splitlines()
-            if not re.search(r"\b(?:intern|internship|trainee|project|course|training|certification|university|college|bachelor|master|degree)\b", line, re.I)
+            if not re.search(r"\b(?:intern|internship|trainee|project|course|training|certification|university|college|bachelor|master|degree)\b", line, re.IGNORECASE)
         ]
         fallback = calculate_experience_years("\n".join(whole_doc_lines))
         if fallback is not None:
@@ -173,11 +172,11 @@ def _candidate_experience_years(resume_text: str) -> float | None:
 def _education_requirement(job: JobOut) -> tuple[str | None, bool]:
     value = job.education_required or ""
     if not value:
-        match = re.search(r"([^.;\n]*(?:degree|bachelor|master|phd|doctorate)[^.;\n]*)", job.description, re.I)
+        match = re.search(r"([^.;\n]*(?:degree|bachelor|master|phd|doctorate)[^.;\n]*)", job.description, re.IGNORECASE)
         value = match.group(1).strip() if match else ""
     if not value:
         return None, False
-    preferred = bool(re.search(r"\b(preferred|nice to have|plus|desirable)\b", value, re.I))
+    preferred = bool(re.search(r"\b(preferred|nice to have|plus|desirable)\b", value, re.IGNORECASE))
     return value, preferred
 
 
@@ -185,8 +184,8 @@ def _candidate_degree_rank(resume_text: str) -> int | None:
     education_text = _section_text(resume_text, {"education", "academic background", "qualifications"})
     source = education_text or "\n".join(
         line for line in resume_text.splitlines()
-        if re.search(r"\b(?:degree|bachelor|master|phd|doctorate|associate|diploma|b\.?\s*sc\.?|b\.?\s*s\.?|b\.?\s*a\.?|m\.?\s*sc\.?|m\.?\s*s\.?|m\.?\s*a\.?)\b", line, re.I)
-        and not re.search(r"\b(?:course|training|certification|certificate)\b", line, re.I)
+        if re.search(r"\b(?:degree|bachelor|master|phd|doctorate|associate|diploma|b\.?\s*sc\.?|b\.?\s*s\.?|b\.?\s*a\.?|m\.?\s*sc\.?|m\.?\s*s\.?|m\.?\s*a\.?)\b", line, re.IGNORECASE)
+        and not re.search(r"\b(?:course|training|certification|certificate)\b", line, re.IGNORECASE)
     )
     found = []
     lower = source.lower()
@@ -198,7 +197,7 @@ def _candidate_degree_rank(resume_text: str) -> int | None:
 
 
 def _degree_label(value: str) -> str:
-    match = re.search(r"\b(phd|doctorate|master(?:'s)?|bachelor(?:'s)?|associate|diploma|b\.?\s*sc\.?|b\.?\s*s\.?|b\.?\s*a\.?|m\.?\s*sc\.?|m\.?\s*s\.?|m\.?\s*a\.?)\b", value, re.I)
+    match = re.search(r"\b(phd|doctorate|master(?:'s)?|bachelor(?:'s)?|associate|diploma|b\.?\s*sc\.?|b\.?\s*s\.?|b\.?\s*a\.?|m\.?\s*sc\.?|m\.?\s*s\.?|m\.?\s*a\.?)\b", value, re.IGNORECASE)
     return match.group(1) if match else "required education"
 
 
@@ -239,11 +238,11 @@ def _requirement_components(
 
     education_text, education_preferred = _education_requirement(job)
     if education_text:
-        required_rank_match = re.search(r"\b(phd|doctorate|master|bachelor|associate|diploma|b\.?\s*sc\.?|b\.?\s*s\.?|b\.?\s*a\.?|m\.?\s*sc\.?|m\.?\s*s\.?|m\.?\s*a\.?)\b", education_text, re.I)
+        required_rank_match = re.search(r"\b(phd|doctorate|master|bachelor|associate|diploma|b\.?\s*sc\.?|b\.?\s*s\.?|b\.?\s*a\.?|m\.?\s*sc\.?|m\.?\s*s\.?|m\.?\s*a\.?)\b", education_text, re.IGNORECASE)
         required_rank = next((rank for degree, rank in _DEGREE_RANK.items() if re.fullmatch(re.escape(degree).replace(r"\.", r"\.?\s*"), required_rank_match.group(1).lower().replace("'s", ""))), 1) if required_rank_match else 1
         candidate_rank = _candidate_degree_rank(resume_text)
         candidate_years = _candidate_experience_years(resume_text)
-        equivalent_experience = bool(re.search(r"\bequivalent experience\b", education_text, re.I)) and candidate_years is not None and required_years is not None and candidate_years >= required_years
+        equivalent_experience = bool(re.search(r"\bequivalent experience\b", education_text, re.IGNORECASE)) and candidate_years is not None and required_years is not None and candidate_years >= required_years
         label = f"{_degree_label(education_text)} degree"
         if candidate_rank is None and equivalent_experience:
             matched_requirements.append("Equivalent professional experience for education requirement")
@@ -265,13 +264,13 @@ def _evidence_line(term: str, resume_text: str) -> str | None:
     pattern = re.escape(normalized).replace(r"\ ", r"\s+")
     for line in resume_text.splitlines():
         clean_line = line.replace("'", "").replace("\u2019", "")
-        if re.search(rf"(?<![A-Za-z0-9]){pattern}(?![A-Za-z0-9])", clean_line, re.I):
+        if re.search(rf"(?<![A-Za-z0-9]){pattern}(?![A-Za-z0-9])", clean_line, re.IGNORECASE):
             return line.strip()
     return None
 
 
 class RequirementRow:
-    __slots__ = ("requirement", "evidence", "status")
+    __slots__ = ("evidence", "requirement", "status")
 
     def __init__(self, requirement: str, evidence: str, status: str) -> None:
         self.requirement = requirement
@@ -326,7 +325,7 @@ def build_requirement_table(
 
     education_text, _ = _education_requirement(job)
     if education_text:
-        required_rank_match = re.search(r"\b(phd|doctorate|master|bachelor|associate|diploma|b\.?\s*sc\.?|b\.?\s*s\.?|b\.?\s*a\.?|m\.?\s*sc\.?|m\.?\s*s\.?|m\.?\s*a\.?)\b", education_text, re.I)
+        required_rank_match = re.search(r"\b(phd|doctorate|master|bachelor|associate|diploma|b\.?\s*sc\.?|b\.?\s*s\.?|b\.?\s*a\.?|m\.?\s*sc\.?|m\.?\s*s\.?|m\.?\s*a\.?)\b", education_text, re.IGNORECASE)
         required_rank = next((rank for degree, rank in _DEGREE_RANK.items() if re.fullmatch(re.escape(degree).replace(r"\.", r"\.?\s*"), required_rank_match.group(1).lower().replace("'s", ""))), 1) if required_rank_match else 1
         candidate_rank = _candidate_degree_rank(resume_text)
         label = f"{_degree_label(education_text)} degree"

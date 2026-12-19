@@ -3,11 +3,12 @@ from sqlalchemy.orm import Session
 from app.agents import match_resume_to_jobs, match_resume_to_single_job
 from app.exceptions import NotFoundError, ValidationError
 from app.models.user import User
-from app.repositories import job as job_repo, recommendation as rec_repo, resume as resume_repo
+from app.repositories import job as job_repo
+from app.repositories import recommendation as rec_repo
+from app.repositories import resume as resume_repo
 from app.schemas.matching import MatchResult, RecommendationOut
 from app.services import job as job_svc
 from app.utils import parse_json_dict
-
 
 TOP_RECOMMENDATION_LIMIT = 3
 TOP_APPLY_LIMIT = 5
