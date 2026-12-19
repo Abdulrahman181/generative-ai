@@ -1,21 +1,22 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
 from app.exceptions import NotFoundError
 from app.models.job import Job
-from app.repositories import chat as chat_repo, job as job_repo
+from app.repositories import chat as chat_repo
+from app.repositories import job as job_repo
 from app.schemas.job import JobCreate, JobListItem, JobOut, JobUpdate
 from app.utils import parse_json_list
 
 
 def _as_utc(value: datetime) -> datetime:
-    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value
 
 
 def is_open(job: Job, now: datetime | None = None) -> bool:
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(UTC)
     if job.max_applications is not None and job.application_count >= job.max_applications:
         return False
     if job.application_deadline is not None and _as_utc(job.application_deadline) <= current:

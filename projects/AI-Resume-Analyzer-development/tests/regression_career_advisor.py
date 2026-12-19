@@ -8,7 +8,6 @@ import asyncio
 from app.agents.supervisor import run_supervisor
 from app.schemas.job import JobOut
 
-
 RESUME_TEXT = """ALEX MORGAN
 Email: alex.morgan@example.com
 

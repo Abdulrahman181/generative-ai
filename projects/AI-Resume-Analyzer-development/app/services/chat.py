@@ -3,7 +3,9 @@ from sqlalchemy.orm import Session
 from app.agents.supervisor import run_supervisor
 from app.exceptions import NotFoundError
 from app.models.user import User
-from app.repositories import chat as chat_repo, job as job_repo, resume as resume_repo
+from app.repositories import chat as chat_repo
+from app.repositories import job as job_repo
+from app.repositories import resume as resume_repo
 from app.schemas.chat import ChatHistoryItem, ChatResponse
 from app.services import job as job_svc
 from app.utils import parse_json_dict, parse_json_list

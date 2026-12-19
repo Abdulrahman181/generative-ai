@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+import app.models
 from app import middleware
 from app.database import Base, SessionLocal, engine
 from app.database.migrations import ensure_sqlite_schema
@@ -16,13 +17,10 @@ from app.exceptions.handlers import (
     http_exception_handler_wrapper,
     validation_exception_handler,
 )
-from app.routers import auth, chat, job, matching, resume, knowledge
+from app.routers import auth, chat, job, knowledge, matching, resume
 from app.services.auth import ensure_default_admin
 from app.services.job_seed import seed_default_jobs
 
-import app.models                                     
-
-               
 ensure_sqlite_schema()
 Base.metadata.create_all(bind=engine)
 with SessionLocal() as _db:

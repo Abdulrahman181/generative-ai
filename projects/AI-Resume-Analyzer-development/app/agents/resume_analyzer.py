@@ -10,7 +10,15 @@ from app.rag.knowledge_base import get_knowledge_base
 from app.rag.retriever import Retriever
 from app.schemas.job import JobOut
 from app.schemas.matching import MatchResult
-from app.schemas.resume import ContactInfo, EducationEntry, ExperienceEntry, ProjectEntry, ResumeAnalysis, ResumeImprovementOut, SkillSet
+from app.schemas.resume import (
+    ContactInfo,
+    EducationEntry,
+    ExperienceEntry,
+    ProjectEntry,
+    ResumeAnalysis,
+    ResumeImprovementOut,
+    SkillSet,
+)
 from app.services.groq import complete_json
 
 load_dotenv()
@@ -163,7 +171,7 @@ def _build_general_recommendation_categories(text: str, analysis: ResumeAnalysis
         [entry.description for entry in analysis.experience if entry.description]
         + [project.description for project in analysis.projects if project.description]
     )
-    verified_measures = list(dict.fromkeys(item.strip() for item in re.findall(r"\b\d[\d,.]*(?:\+|%|\s*(?:ms|mAP@\d+|million|M|K))?\b", measure_source, re.I) if any(char.isdigit() for char in item)))
+    verified_measures = list(dict.fromkeys(item.strip() for item in re.findall(r"\b\d[\d,.]*(?:\+|%|\s*(?:ms|mAP@\d+|million|M|K))?\b", measure_source, re.IGNORECASE) if any(char.isdigit() for char in item)))
     if verified_measures:
         categories["impact_metrics"].append(f"Use STAR bullets and preserve the CV's verified measures, such as {', '.join(verified_measures[:6])}: state the situation or scale, your personal action, the method, and the result without inflating the figures.")
     else:
@@ -268,7 +276,7 @@ def _build_recommendation_categories(
     verified_measures = re.findall(
         r"\b\d[\d,.]*(?:\+|%|\s*(?:ms|mAP@\d+|million|M|K))?\b",
         measure_source,
-        re.I,
+        re.IGNORECASE,
     )
     verified_measures = list(dict.fromkeys(item.strip() for item in verified_measures if any(char.isdigit() for char in item)))
     if verified_measures:
@@ -429,17 +437,17 @@ def _extract_soft_skills(text: str) -> list[str]:
 def _behavioral_anchor(experience: list[ExperienceEntry]) -> str:
     for entry in experience:
         evidence = f"{entry.title or ''} {entry.description or ''}"
-        if re.search(r"\b(?:led|lead|managed|owned|mentor\w*|coach\w*|train\w*|collaborat\w*|cross[- ]functional|team\w*)\b", evidence, re.I):
+        if re.search(r"\b(?:led|lead|managed|owned|mentor\w*|coach\w*|train\w*|collaborat\w*|cross[- ]functional|team\w*)\b", evidence, re.IGNORECASE):
             return entry.title or "the strongest role"
     return next((entry.title for entry in experience if entry.title), "the strongest role")
 
 
 def _extract_year(line: str) -> str | None:
     month = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
-    range_match = re.search(rf"\b(?:{month}\s+)?((?:19|20)\d{{2}})\s*[-–]\s*(?:(?:{month})\s+)?((?:19|20)\d{{2}}|present|current)\b", line, re.I)
+    range_match = re.search(rf"\b(?:{month}\s+)?((?:19|20)\d{{2}})\s*[-–]\s*(?:(?:{month})\s+)?((?:19|20)\d{{2}}|present|current)\b", line, re.IGNORECASE)
     if range_match:
         return range_match.group(0).strip()
-    single_match = re.search(r"\b((?:19|20)\d{2})\b", line, re.I)
+    single_match = re.search(r"\b((?:19|20)\d{2})\b", line, re.IGNORECASE)
     return single_match.group(0).strip() if single_match else None
 
 
@@ -448,11 +456,11 @@ def _extract_education(text: str) -> list[EducationEntry]:
     if not lines:
         lines = [
             _clean_line(line) for line in text.splitlines()
-            if re.search(r"\b(bachelor|master|phd|doctorate|degree|diploma|university|college)\b", line, re.I)
+            if re.search(r"\b(bachelor|master|phd|doctorate|degree|diploma|university|college)\b", line, re.IGNORECASE)
         ]
     entries: list[EducationEntry] = []
     for line in lines:
-        degree_match = re.search(r"\b((?:bachelor|master|phd|doctorate|associate|diploma|b\.?\s*sc\.?|b\.?\s*s\.?|b\.?\s*a\.?|m\.?\s*sc\.?|m\.?\s*s\.?|m\.?\s*a\.?)[^,;|\n]*)", line, re.I)
+        degree_match = re.search(r"\b((?:bachelor|master|phd|doctorate|associate|diploma|b\.?\s*sc\.?|b\.?\s*s\.?|b\.?\s*a\.?|m\.?\s*sc\.?|m\.?\s*s\.?|m\.?\s*a\.?)[^,;|\n]*)", line, re.IGNORECASE)
         institution_match = re.search(r"\b([A-Z][A-Za-z&.' -]*(?:University|College|Institute|School))\b", line)
         year = _extract_year(line)
         degree = degree_match.group(1).strip(" -,:;") if degree_match else None
@@ -465,31 +473,31 @@ def _extract_education(text: str) -> list[EducationEntry]:
 def _extract_experience(text: str) -> list[ExperienceEntry]:
     lines = _section_lines(text, {"experience", "work experience", "professional experience", "employment"})
     if not lines:
-        lines = [_clean_line(line) for line in text.splitlines() if re.search(r"\b(at|@)\b|\b(?:19|20)\d{2}\s*[-–]", line, re.I)]
+        lines = [_clean_line(line) for line in text.splitlines() if re.search(r"\b(at|@)\b|\b(?:19|20)\d{2}\s*[-–]", line, re.IGNORECASE)]
     entries: list[ExperienceEntry] = []
     for index, line in enumerate(lines):
         duration = _extract_year(line)
-        role_match = re.match(r"(.+?)(?:\s+at\s+|\s+@\s+|\s*\|\s*)", line, re.I)
-        company_match = re.search(r"(?:\s+at\s+|\s+@\s+)([^,|\d]+)", line, re.I)
+        role_match = re.match(r"(.+?)(?:\s+at\s+|\s+@\s+|\s*\|\s*)", line, re.IGNORECASE)
+        company_match = re.search(r"(?:\s+at\s+|\s+@\s+)([^,|\d]+)", line, re.IGNORECASE)
         title = role_match.group(1).strip() if role_match else None
         company = company_match.group(1).strip() if company_match else None
         if role_match and "|" in line and not company:
             pipe_parts = [part.strip() for part in line.split("|") if part.strip()]
             if len(pipe_parts) >= 2:
                 title = pipe_parts[0]
-                company = re.sub(r"\s*(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)?\s*(?:19|20)\d{2}.*$", "", pipe_parts[1], flags=re.I).strip(" ,-") or pipe_parts[1]
+                company = re.sub(r"\s*(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)?\s*(?:19|20)\d{2}.*$", "", pipe_parts[1], flags=re.IGNORECASE).strip(" ,-") or pipe_parts[1]
         if duration and not (title or company):
-            without_duration = re.sub(re.escape(duration), "", line, flags=re.I).strip(" ,|-")
+            without_duration = re.sub(re.escape(duration), "", line, flags=re.IGNORECASE).strip(" ,|-")
             parts = [part.strip() for part in re.split(r"\s*[|,]\s*", without_duration) if part.strip()]
             if len(parts) >= 2:
                 title, company = parts[0], parts[1]
         if not (duration or title or company) or (not duration and not role_match):
             continue
         if not title and duration:
-            title = re.sub(r"\b(?:19|20)\d{2}\s*[-–]\s*(?:19|20)\d{2}|\bpresent\b|\bcurrent\b", "", line, flags=re.I).strip(" -|,")
+            title = re.sub(r"\b(?:19|20)\d{2}\s*[-–]\s*(?:19|20)\d{2}|\bpresent\b|\bcurrent\b", "", line, flags=re.IGNORECASE).strip(" -|,")
         description_lines = []
         for following in lines[index + 1:index + 3]:
-            if not _extract_year(following) and not re.search(r"\s+at\s+|\s+@\s+|\s*\|\s*", following, re.I):
+            if not _extract_year(following) and not re.search(r"\s+at\s+|\s+@\s+|\s*\|\s*", following, re.IGNORECASE):
                 description_lines.append(following)
         if title or company or duration:
             entries.append(ExperienceEntry(
@@ -530,7 +538,7 @@ def _first_resume_name(text: str) -> str | None:
         line = _clean_line(raw_line)
         if not line or re.search(r"@|https?://|\d", line):
             continue
-        if re.match(r"^(name|contact|email|phone|address)\s*:", line, re.I):
+        if re.match(r"^(name|contact|email|phone|address)\s*:", line, re.IGNORECASE):
             candidate = re.sub(r"^[^:]+:\s*", "", line).strip()
         else:
             candidate = line
@@ -542,13 +550,13 @@ def _first_resume_name(text: str) -> str | None:
 
 
 def _extract_contact(text: str) -> ContactInfo:
-    email_match = re.search(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", text, re.I)
+    email_match = re.search(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", text, re.IGNORECASE)
     phone_candidates = re.findall(r"(?:\+?\d[\d ()-]{7,}\d)", text)
     phone_match = next((candidate for candidate in phone_candidates if len(re.sub(r"\D", "", candidate)) >= 9), None)
-    linkedin_match = re.search(r"(?:https?://)?(?:www\.)?linkedin\.com/[^\s,;|]+", text, re.I)
-    github_match = re.search(r"(?:https?://)?(?:www\.)?github\.com/[^\s,;|]+", text, re.I)
+    linkedin_match = re.search(r"(?:https?://)?(?:www\.)?linkedin\.com/[^\s,;|]+", text, re.IGNORECASE)
+    github_match = re.search(r"(?:https?://)?(?:www\.)?github\.com/[^\s,;|]+", text, re.IGNORECASE)
     location = None
-    location_match = re.search(r"(?:location|address)\s*:\s*([^\n|]+)", text, re.I)
+    location_match = re.search(r"(?:location|address)\s*:\s*([^\n|]+)", text, re.IGNORECASE)
     if location_match:
         location = location_match.group(1).strip()
     if not location:
@@ -559,7 +567,7 @@ def _extract_contact(text: str) -> ContactInfo:
             for candidate in candidates:
                 if email_match and candidate == email_match.group(0):
                     continue
-                if re.search(r"\+?\d[\d ()-]{7,}\d", candidate) or re.search(r"linkedin\.com|github\.com", candidate, re.I):
+                if re.search(r"\+?\d[\d ()-]{7,}\d", candidate) or re.search(r"linkedin\.com|github\.com", candidate, re.IGNORECASE):
                     continue
                 if candidate:
                     location = candidate
@@ -764,9 +772,9 @@ def _calculate_score(
             score += 3.0
         if entry.description and len(entry.description.split()) >= 8:
             score += 4.0
-    if re.search(r"\b(?:project|projects)\b", text, re.I):
+    if re.search(r"\b(?:project|projects)\b", text, re.IGNORECASE):
         score += 5.0
-    if re.search(r"\b(?:reduced|increased|improved|saved|grew|achieved|managed)\b[^\n]{0,80}(?:\d+|%)", text, re.I):
+    if re.search(r"\b(?:reduced|increased|improved|saved|grew|achieved|managed)\b[^\n]{0,80}(?:\d+|%)", text, re.IGNORECASE):
         score += 10.0
     word_count = len(text.split())
     if word_count >= 180:

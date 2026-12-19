@@ -1,15 +1,16 @@
 """FastAPI dependencies for authentication and database sessions."""
 
+import jwt
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
-import jwt
 from sqlalchemy.orm import Session
 
 from app.core.security import decode_access_token
 from app.database import get_db
 from app.exceptions import ForbiddenError, UnauthorizedError
 from app.models.user import User
-from app.repositories import token_blacklist as blacklist_repo, user as user_repo
+from app.repositories import token_blacklist as blacklist_repo
+from app.repositories import user as user_repo
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 

@@ -1,16 +1,17 @@
 import re
+import logging
 from typing import Any
 
 from app.core import GROQ_API_KEY
-from app.schemas.job import JobOut
 from app.rag.knowledge_base import get_knowledge_base, is_user_data_query
 from app.rag.retriever import Retriever
+from app.schemas.job import JobOut
 from app.services.groq import complete_json
-
 
 _retriever: Retriever | None = None
 _KNOWN_CAREER_TERMS = {"python", "java", "javascript", "typescript", "react", "angular", "vue", "django", "flask", "fastapi", "docker", "kubernetes", "aws", "azure", "gcp", "sql", "postgresql", "pandas", "numpy", "tensorflow", "pytorch", "machine learning", "data science", "devops", "agile", "scrum", "rest api", "microservices", "tailwind css", "graphql", "terraform", "figma", "selenium"}
 _UNSUPPORTED_PERSONAL_TOPICS = ("salary", "age", "social security", "private phone", "personal address", "marital status")
+logger = logging.getLogger(__name__)
 
 
 def _ensure_kb() -> Retriever:
@@ -142,7 +143,7 @@ async def get_career_advice(
                     "sources": [source for source in payload.get("sources", []) if source.strip()],
                 }
         except Exception:
-            pass
+            logger.warning("Career response provider failed; falling back to stored evidence.", exc_info=True)
 
     if user_question:
         reply = f"Stored profile:\n{profile_context}\n\nSelected resume evidence:\n{resume_context or 'No selected resume information is available.'}"

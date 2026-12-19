@@ -1,9 +1,9 @@
+import asyncio
 import io
 import os
 import shutil
 import tempfile
-import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(tempfile.mkdtemp()) / 'test.db'}"
@@ -13,18 +13,16 @@ os.environ["ADMIN_EMAIL"] = "test-admin@example.com"
 os.environ["ADMIN_PASSWORD"] = "TestAdmin123!"
 os.environ["HF_TOKEN"] = ""
 
+import pytest
+from app.database import Base, SessionLocal, engine
+from app.main import app
+from app.rag.knowledge_base import KnowledgeBase
+from app.repositories import job as job_repo
+from app.services import file as file_service
+from app.services.auth import ensure_default_admin
+from app.services.job_seed import seed_default_jobs
 from docx import Document
 from fastapi.testclient import TestClient
-import pytest
-
-from app.database import Base, SessionLocal, engine
-from app.services.auth import ensure_default_admin
-from app.main import app
-from app.services import file as file_service
-from app.rag.knowledge_base import KnowledgeBase
-from app.services.job_seed import seed_default_jobs
-from app.repositories import job as job_repo
-
 
 client = TestClient(app)
 TEST_UPLOAD_DIR = Path(tempfile.mkdtemp())
@@ -370,7 +368,7 @@ def test_job_application_limit() -> None:
 def test_expired_job_rejects_application() -> None:
     register_user("admin@example.com")
     admin_token = login_user("admin@example.com")
-    job = create_job(admin_token, application_deadline=datetime.now(timezone.utc) - timedelta(minutes=1))
+    job = create_job(admin_token, application_deadline=datetime.now(UTC) - timedelta(minutes=1))
     register_user("expired-member@example.com")
     member_token = login_user("expired-member@example.com")
     resume = upload_resume(member_token)
@@ -719,7 +717,10 @@ def test_analysis_and_recommendations_are_actionable_not_count_only() -> None:
 
 
 def test_job_recommendations_have_structured_actionable_categories() -> None:
-    from app.agents.resume_analyzer import _build_recommendation_categories, _keyword_analysis
+    from app.agents.resume_analyzer import (
+        _build_recommendation_categories,
+        _keyword_analysis,
+    )
     from app.schemas.job import JobOut
     from app.schemas.matching import MatchResult
 
@@ -982,7 +983,7 @@ AWS Cloud Practitioner
     assert all("Go" not in str(value) for value in analysis_a.model_dump().values())
 
     def make_job(identifier: int, required: list[str], preferred: list[str] | None = None, experience: str | None = None) -> JobOut:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         return JobOut(
             id=identifier,
             title="Backend Platform Engineer",

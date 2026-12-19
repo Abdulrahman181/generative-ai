@@ -2,7 +2,6 @@ from sqlalchemy import inspect, text
 
 from app.database import engine
 
-
 _COLUMNS = {
     "users": {
         "username": "VARCHAR(64)",

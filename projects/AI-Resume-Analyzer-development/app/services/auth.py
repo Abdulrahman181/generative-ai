@@ -4,7 +4,8 @@ from app.core import ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME
 from app.core.security import create_access_token, hash_password, verify_password
 from app.exceptions import ConflictError, ForbiddenError, UnauthorizedError
 from app.models.user import User
-from app.repositories import token_blacklist as blacklist_repo, user as user_repo
+from app.repositories import token_blacklist as blacklist_repo
+from app.repositories import user as user_repo
 from app.schemas.auth import UserCreate, UserLogin
 
 
