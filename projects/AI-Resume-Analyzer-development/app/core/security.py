@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from jose import jwt
+import jwt
 from passlib.context import CryptContext
 
 from app.core import ALGORITHM, SECRET_KEY, ACCESS_TOKEN_EXPIRE_MINUTES
